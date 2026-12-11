@@ -1,5 +1,5 @@
 /* Noor Al-Quran — fast resumable offline cache for all 604 Mushaf pages */
-const SHELL_CACHE = 'noor-app-shell-v8';
+const SHELL_CACHE = 'noor-app-shell-v10';
 const MUSHAF_CACHE = 'noor-mushaf-pages-v6'; // Keep v6 to preserve pages already downloaded.
 const TOTAL_PAGES = 604;
 const CONCURRENCY = 8;
@@ -15,8 +15,6 @@ const shellPaths = [
   './style.css',
   './sw.js',
   './privacy-policy.html',
-  './adhkar.js',
-  './adhkar.css'
 ];
 
 let activeMushafDownload = null;
