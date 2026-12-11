@@ -1,5 +1,5 @@
 /* Noor Al-Quran — fast resumable offline cache for all 604 Mushaf pages */
-const SHELL_CACHE = 'noor-app-shell-v10';
+const SHELL_CACHE = 'noor-app-shell-v12';
 const MUSHAF_CACHE = 'noor-mushaf-pages-v6'; // Keep v6 to preserve pages already downloaded.
 const TOTAL_PAGES = 604;
 const CONCURRENCY = 8;
@@ -12,6 +12,7 @@ const shellPaths = [
   './',
   './index.html',
   './app.js',
+  './duas.js',
   './style.css',
   './sw.js',
   './privacy-policy.html',
@@ -52,6 +53,7 @@ async function cacheAppShell() {
     './',
     './index.html',
     './app.js',
+    './duas.js',
     './style.css',
     './sw.js'
   ];
@@ -207,13 +209,13 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
+    // Keep existing Mushaf page caches: deleting an older cache here can
+    // erase pages that the user already downloaded for offline reading.
+    // Old app-shell caches are safe to remove only after v11 installed fully.
     const keys = await caches.keys();
     await Promise.all(
       keys
-        .filter(key =>
-          (key.startsWith('noor-app-shell-') && key !== SHELL_CACHE) ||
-          (key.startsWith('noor-mushaf-pages-') && key !== MUSHAF_CACHE)
-        )
+        .filter(key => key.startsWith('noor-app-shell-') && key !== SHELL_CACHE)
         .map(key => caches.delete(key))
     );
     await self.clients.claim();
@@ -260,25 +262,27 @@ self.addEventListener('fetch', event => {
       const cached = await cache.match(request);
 
       if (request.mode === 'navigate') {
+        // Always prefer the bundled app entry point for startup. This avoids
+        // an online navigation redirect/error page replacing the local app.
+        const localIndex = await cache.match(
+          new URL('./index.html', self.registration.scope).href
+        );
         if (cached) return cached;
+        if (localIndex) return localIndex;
         try {
           const response = await fetch(request);
-          if (response.ok) {
+          if (response && response.ok) {
             try { await cache.put(request, response.clone()); } catch (_) {}
           }
           return response;
         } catch (error) {
-          const fallback = await cache.match(
-            new URL('./index.html', self.registration.scope).href
-          );
-          if (fallback) return fallback;
           throw error;
         }
       }
 
       if (cached) return cached;
       const response = await fetch(request);
-      if (response.ok) {
+      if (response && response.ok) {
         try { await cache.put(request, response.clone()); } catch (_) {}
       }
       return response;

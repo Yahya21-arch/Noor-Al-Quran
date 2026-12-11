@@ -13,11 +13,19 @@
     <meta name="google-site-verification" content="CQ1kOplWXKY0G-PtKPEaN64buOBHmJv9BLTHwv-Hmw8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Noor Al-Quran </title>
-    <meta name="description" content="نور القرآن — مصحف إلكتروني لقراءة القرآن الكريم، الاستماع إلى التلاوات، البحث في السور والآيات، وحفظ الآيات المفضلة بسهولة.">
+    <meta name="description" content="نور القرآن — مصحف إلكتروني لقراءة القرآن الكريم، البحث في السور والآيات، وحفظ الآيات المفضلة بسهولة.">
     <meta name="keywords" content="نور القرآن, القرآن الكريم, مصحف إلكتروني, قرآن كريم, قراءة القرآن, تلاوة القرآن, سور القرآن, آيات القرآن, أذكار">
     <meta name="author" content="Eng. Yahya Nabil">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <meta name="googlebot" content="index, follow">
+    <script>
+      // Register the offline worker as early as possible. The app itself is
+      // still rendered from local HTML/CSS/JS and does not wait for the network.
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+          .catch(error => console.warn('Offline worker registration failed:', error));
+      }
+    </script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -38,7 +46,7 @@
             </div>
             <nav class="nav-links">
                 <button class="nav-btn active" data-view="home"><span class="icon">📖</span> Home / Surahs</button>
-                <button class="nav-btn" data-view="reader"><span class="icon">📜</span> Reader</button>
+                <button class="nav-btn" data-view="reader"><span class="icon">📖</span> المصحف</button>
                 <button class="nav-btn" data-view="tools"><span class="icon">🧭</span> Tools & Qibla</button>
                 <button class="nav-btn" data-view="bookmarks"><span class="icon">⭐</span> Bookmarks</button>
                 <button class="nav-btn" data-view="settings"><span class="icon">⚙️</span> Settings</button>
@@ -60,7 +68,6 @@
                 </div>
                 <div class="header-actions">
                     <button id="theme-toggle" class="icon-btn" title="Toggle Theme">🌓</button>
-                    <button id="audio-quick-play" class="icon-btn" title="Quick Recitation">🎧</button>
                 </div>
             </header>
 
@@ -91,17 +98,6 @@
                         <div>
                             <h2 id="current-surah-title">Al-Fatihah</h2>
                             <div id="reader-status" class="reader-status">Page 1 of 604</div>
-                        </div>
-                        <div class="reader-controls">
-                            <select id="reciter-select" aria-label="Select Reciter">
-                                <option value="ar.alafasy">مشاري راشد العفاسي</option>
-                                                                                                <option value="ar.husary">محمود خليل الحصري</option>
-                                <option value="ar.minshawi">محمد صديق المنشاوي</option>
-                                                                                                                                <option value="ar.hudhaify">علي الحذيفي</option>
-                                <option value="ar.mahermuaiqly">ماهر المعيقلي</option>
-                                <option value="ar.muhammadjibreel">Muhammad Jibreel</option>
-                            </select>
-                            <button id="play-surah-audio" class="primary-btn">▶ تشغيل التلاوة</button>
                         </div>
                     </div>
 
@@ -269,6 +265,28 @@
                     </div>
                 </section>
 
+
+                <section id="view-duas" class="view">
+                    <div class="duas-page" dir="rtl">
+                        <header class="duas-header">
+                            <div><span class="adhkar-eyebrow">نور القرآن</span><h2>الأدعية</h2><p>أدعية من القرآن الكريم والسنة النبوية الصحيحة</p></div>
+                            <span class="duas-header-icon" aria-hidden="true">🤲</span>
+                        </header>
+                        <label class="duas-search-wrap" for="duas-search">
+                            <span aria-hidden="true">⌕</span><input id="duas-search" type="search" placeholder="ابحث عن دعاء أو كلمة..." autocomplete="off">
+                        </label>
+                        <div id="duas-categories" class="duas-categories" aria-label="تصنيفات الأدعية">
+                            <button class="duas-category active" data-dua-filter="all" type="button">كل الأدعية</button>
+                            <button class="duas-category" data-dua-filter="quran" type="button">من القرآن</button>
+                            <button class="duas-category" data-dua-filter="prophetic" type="button">من السنة</button>
+                            <button class="duas-category" data-dua-filter="morning" type="button">الصباح والمساء</button>
+                            <button class="duas-category" data-dua-filter="life" type="button">أدعية الحياة</button>
+                        </div>
+                        <div id="duas-list" class="duas-list" aria-live="polite"></div>
+                        <p class="duas-source-note">تُذكر المراجع مع كل دعاء. بعض الأدعية القرآنية وردت على ألسنة الأنبياء والصالحين، وليست كلها أدعية نبوية.</p>
+                    </div>
+                </section>
+
                 <section id="view-settings" class="view">
                     <div class="glass-card settings-card">
                         <h3>Preferences</h3>
@@ -288,22 +306,6 @@
             </div>
         </main>
 
-        <div id="floating-player" class="floating-player glass-card hidden">
-            <div class="player-info">
-                <span id="player-title">Surah Al-Fatihah</span>
-                <span id="player-reciter">مشاري راشد العفاسي</span>
-                <span id="audio-status" class="audio-status">Ready</span>
-            </div>
-            <div class="player-controls">
-                <button id="player-previous" class="icon-btn" title="Previous Ayah">⏮</button>
-                <button id="player-play-pause" class="icon-btn" title="Play/Pause">⏸</button>
-                <button id="player-repeat" class="icon-btn" title="Repeat Ayah">🔁</button>
-                <button id="player-next" class="icon-btn" title="Next Ayah">⏭</button>
-                <button id="player-stop" class="icon-btn" title="Stop">⏹</button>
-                <button id="player-close" class="icon-btn" title="Close">✕</button>
-            </div>
-            <audio id="audio-element" preload="none"></audio>
-        </div>
     </div>
 
     <footer class="app-footer">
@@ -342,13 +344,13 @@
                 <span class="bottom-nav-label">السور</span>
             </button>
 
-            <button class="bottom-nav-btn" data-view="reader" type="button" aria-label="القارئ">
+            <button class="bottom-nav-btn" data-view="duas" type="button" aria-label="الأدعية">
                 <span class="bottom-nav-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" focusable="false">
-                        <path d="M4.5 13.5v-1.3a7.5 7.5 0 0 1 15 0v1.3"/><rect x="3.5" y="13" width="3.2" height="5.5" rx="1.5"/><rect x="17.3" y="13" width="3.2" height="5.5" rx="1.5"/><path d="M9.5 15.8v1.4M12 14.5v4M14.5 15.8v1.4"/>
+                        <path d="M7.2 19.5c-1.6-1.2-2.5-3-2.5-5.2V9.7a1.4 1.4 0 0 1 2.8 0v3.1M16.8 19.5c1.6-1.2 2.5-3 2.5-5.2V9.7a1.4 1.4 0 0 0-2.8 0v3.1M7.5 13l2.2 2.1c.7.7 1.1 1.6 1.1 2.6v1.8M16.5 13l-2.2 2.1c-.7.7-1.1 1.6-1.1 2.6v1.8M12 3v5M9.5 5.5 12 8l2.5-2.5"/>
                     </svg>
                 </span>
-                <span class="bottom-nav-label">القارئ</span>
+                <span class="bottom-nav-label">الأدعية</span>
             </button>
 
             <button class="bottom-nav-btn" data-view="bookmarks" type="button" aria-label="المفضلة">
@@ -360,13 +362,6 @@
         </nav>
 
     <script src="app.js"></script>
-    <script>
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-            .catch(error => console.error('Offline setup failed:', error));
-    });
-}
-</script>
+    <script src="duas.js"></script>
 </body>
 </html>
