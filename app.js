@@ -345,31 +345,29 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!document.body.classList.contains('immersive-reader-active')) return;
         const shell = container?.querySelector('.mushaf-paper-shell');
         const image = container?.querySelector('.mushaf-paper-image');
-        const reader = document.getElementById('view-reader');
-        if (!container || !shell || !image || !reader) return;
+        if (!container || !shell || !image) return;
 
-        // Show the complete PDF page edge-to-edge without cropping the sides.
-        // The page is fitted to the full viewport; object-fit: fill is used so
-        // no part of the original Mushaf page is hidden on narrow phones.
+        // Preserve the original Mushaf page aspect ratio. The previous
+        // fullscreen 100vw x 100dvh sizing stretched the page and clipped
+        // the lower frame on some device viewports.
         container.style.width = '100vw';
         container.style.height = '100dvh';
-        container.style.minHeight = '100dvh';
+        container.style.minHeight = '0';
         container.style.maxHeight = '100dvh';
-        container.style.overflow = 'hidden';
         container.style.overflowX = 'hidden';
-        container.style.overflowY = 'hidden';
+        container.style.overflowY = 'auto';
         shell.style.width = '100vw';
-        shell.style.height = '100dvh';
+        shell.style.height = 'auto';
         shell.style.maxWidth = 'none';
-        shell.style.maxHeight = '100dvh';
-        shell.style.margin = '0';
+        shell.style.maxHeight = 'none';
+        shell.style.margin = '0 auto';
         image.style.width = '100vw';
-        image.style.height = '100dvh';
-        image.style.maxWidth = 'none';
+        image.style.height = 'auto';
+        image.style.maxWidth = '100vw';
         image.style.maxHeight = 'none';
         image.style.display = 'block';
-        image.style.objectFit = 'fill';
-        image.style.objectPosition = 'center center';
+        image.style.objectFit = 'contain';
+        image.style.objectPosition = 'center top';
     }
 
     function scheduleMushafFit() {
