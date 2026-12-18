@@ -1907,3 +1907,50 @@ body.immersive-reader-active .bottom-nav {
     visibility: hidden !important;
     pointer-events: none !important;
 }
+
+/* Restored page sizing copied from the user's known-good style 2.css */
+/* =========================================================
+   FINAL FULLSCREEN MUSHAF MODE — NO SIDE CROPPING
+   The complete PDF page is visible edge-to-edge. The image is scaled to
+   the device viewport so the page number, border and side ornaments remain
+   visible instead of being cut off.
+   ========================================================= */
+body.immersive-reader-active #view-reader,
+body.immersive-reader-active #verses-container,
+body.immersive-reader-active .mushaf-inner,
+body.immersive-reader-active .mushaf-paper-shell {
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #fff !important;
+}
+
+body.immersive-reader-active .mushaf-paper-shell {
+    position: relative !important;
+    max-width: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+body.immersive-reader-active .mushaf-paper-image {
+    display: block !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: fill !important;
+    object-position: center center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+}
+
+/* Keep swipe navigation active over the fullscreen page. */
+body.immersive-reader-active #verses-container.mushaf-page {
+    touch-action: pan-y !important;
+}
