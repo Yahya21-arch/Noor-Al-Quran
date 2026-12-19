@@ -1954,3 +1954,18 @@ body.immersive-reader-active .mushaf-paper-image {
 body.immersive-reader-active #verses-container.mushaf-page {
     touch-action: pan-y !important;
 }
+
+
+/* Touch zoom for scanned Mushaf pages. Gestures are handled in app.js. */
+body.immersive-reader-active #verses-container.mushaf-page {
+    touch-action: none !important;
+    overscroll-behavior: contain;
+}
+body.immersive-reader-active .mushaf-paper-image {
+    transform-origin: center center;
+    backface-visibility: hidden;
+}
+body.immersive-reader-active #verses-container.mushaf-zoomed {
+    overflow: hidden !important;
+    cursor: grab;
+}

@@ -216,7 +216,15 @@ document.addEventListener('DOMContentLoaded', () => {
         tasbeehTarget: Number(localStorage.getItem('noorTasbeehTarget')) || 33,
         searchTimer: null,
         touchStartX: 0,
-        touchStartY: 0
+        touchStartY: 0,
+        mushafZoom: 1,
+        mushafPanX: 0,
+        mushafPanY: 0,
+        pinchStartDistance: 0,
+        pinchStartZoom: 1,
+        panStartX: 0,
+        panStartY: 0,
+        lastTapAt: 0
     };
 
     const $ = id => document.getElementById(id);
@@ -316,6 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderPage(data, focusAyahNumber = null) {
+        resetMushafZoom();
         const ayahs = data.ayahs || [];
         const first = ayahs[0];
 
@@ -339,6 +348,34 @@ document.addEventListener('DOMContentLoaded', () => {
                      loading="eager">
             </div>
         `;
+    }
+
+
+    // Mushaf page zoom: pinch with two fingers, double-tap to toggle 1x/2x,
+    // and drag the enlarged page to inspect its details.
+    function applyMushafZoom() {
+        const image = container?.querySelector('.mushaf-paper-image');
+        if (!image) return;
+        image.style.transformOrigin = 'center center';
+        image.style.transform = `translate3d(${state.mushafPanX}px, ${state.mushafPanY}px, 0) scale(${state.mushafZoom})`;
+        image.style.transition = 'transform 80ms linear';
+        image.style.willChange = state.mushafZoom > 1 ? 'transform' : 'auto';
+        container.classList.toggle('mushaf-zoomed', state.mushafZoom > 1.001);
+    }
+
+    function resetMushafZoom() {
+        state.mushafZoom = 1;
+        state.mushafPanX = 0;
+        state.mushafPanY = 0;
+        state.pinchStartDistance = 0;
+        state.lastTapAt = 0;
+        container?.classList.remove('mushaf-zoomed');
+    }
+
+    function mushafTouchDistance(touches) {
+        const dx = touches[0].clientX - touches[1].clientX;
+        const dy = touches[0].clientY - touches[1].clientY;
+        return Math.hypot(dx, dy);
     }
 
     function fitImmersiveMushafPage() {
@@ -695,19 +732,76 @@ $('page-input').value = page;
         }
     });
 
-    // Mobile swipe for RTL Quran reading: swipe right = next page, swipe left = previous page.
+    // Mushaf gestures:
+    // - Pinch with two fingers: zoom from 1x to 3.5x.
+    // - Double tap: toggle 1x / 2x.
+    // - Drag while zoomed: pan around the enlarged page.
+    // - Swipe while at 1x: move between Quran pages.
     container.addEventListener('touchstart', e => {
-        const t = e.changedTouches[0];
+        if (e.touches.length >= 2) {
+            state.pinchStartDistance = mushafTouchDistance(e.touches);
+            state.pinchStartZoom = state.mushafZoom;
+            state.touchStartX = 0;
+            state.touchStartY = 0;
+            return;
+        }
+
+        const t = e.touches[0];
         state.touchStartX = t.clientX;
         state.touchStartY = t.clientY;
+        state.panStartX = state.mushafPanX;
+        state.panStartY = state.mushafPanY;
     }, {passive: true});
 
+    container.addEventListener('touchmove', e => {
+        if (e.touches.length >= 2) {
+            e.preventDefault();
+            const distance = mushafTouchDistance(e.touches);
+            if (!state.pinchStartDistance) {
+                state.pinchStartDistance = distance;
+                state.pinchStartZoom = state.mushafZoom;
+            }
+            state.mushafZoom = Math.max(1, Math.min(3.5,
+                state.pinchStartZoom * distance / state.pinchStartDistance));
+            if (state.mushafZoom <= 1.001) {
+                state.mushafZoom = 1;
+                state.mushafPanX = 0;
+                state.mushafPanY = 0;
+            }
+            applyMushafZoom();
+            return;
+        }
+
+        if (state.mushafZoom > 1.001 && e.touches.length === 1) {
+            e.preventDefault();
+            const t = e.touches[0];
+            state.mushafPanX = state.panStartX + (t.clientX - state.touchStartX);
+            state.mushafPanY = state.panStartY + (t.clientY - state.touchStartY);
+            applyMushafZoom();
+        }
+    }, {passive: false});
+
     container.addEventListener('touchend', e => {
+        if (e.touches.length === 0) state.pinchStartDistance = 0;
+        if (state.mushafZoom > 1.001) return;
+
         const t = e.changedTouches[0];
+        if (!t) return;
         const dx = t.clientX - state.touchStartX;
         const dy = t.clientY - state.touchStartY;
-        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return;
 
+        const now = Date.now();
+        if (now - state.lastTapAt < 320 && Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+            state.mushafZoom = state.mushafZoom > 1 ? 1 : 2;
+            state.mushafPanX = 0;
+            state.mushafPanY = 0;
+            applyMushafZoom();
+            state.lastTapAt = 0;
+            return;
+        }
+        state.lastTapAt = now;
+
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return;
         if (dx > 0) renderReaderPage(state.currentPage + 1);
         else renderReaderPage(state.currentPage - 1);
     }, {passive: true});
